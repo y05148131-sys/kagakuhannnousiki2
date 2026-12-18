@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>中学2年理科 化学反応式パズルゲーム</title>
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --primary: #2563eb;
+    --primary-light: #dbeafe;
+    --secondary: #059669;
+    --secondary-light: #d1fae5;
+    --accent: #f59e0b;
+    --danger: #ef4444;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #cbd5e1;
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  /* Header */
+  header {
+    background: #1e293b;
+    color: #fff;
+    padding: 8px 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .stage-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .stage-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .stage-btn {
+    background: #334155;
+    color: #e2e8f0;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .stage-btn:hover { background: #475569; }
+  .stage-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: #60a5fa;
+  }
+  .stage-btn.cleared {
+    border-color: #10b981;
+    position: relative;
+  }
+  .stage-btn.cleared::after {
+    content: "✓";
+    color: #34d399;
+    margin-left: 4px;
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .btn-small {
+    background: #475569;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-small:hover { background: #64748b; }
+
+  /* Large Question Title */
+  .question-title-bar {
+    background: #0f172a;
+    border-radius: 8px;
+    padding: 8px 16px;
+    text-align: center;
+    border-left: 6px solid #38bdf8;
+  }
+  .question-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+  }
+  @media (max-width: 600px) {
+    .question-title { font-size: 22px; }
+  }
+
+  /* Main Container */
+  main {
+    flex: 1;
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 10px 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Word Equation Banner */
+  .word-equation-banner {
+    background: #fffbeb;
+    border: 2px solid #f59e0b;
+    border-radius: 10px;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+  .word-side {
+    font-size: 20px;
+    font-weight: 800;
+    color: #92400e;
+    text-align: center;
+    flex: 1;
+  }
+  .word-arrow {
+    font-size: 26px;
+    font-weight: 900;
+    color: #d97706;
+  }
+
+  /* Live Chemical Formula Display */
+  .formula-preview-bar {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 50px;
+    font-size: 22px;
+    font-weight: 800;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .formula-side {
+    flex: 1;
+    text-align: center;
+    color: var(--primary);
+    min-height: 30px;
+  }
+  .formula-side.right { color: var(--secondary); }
+  .formula-placeholder {
+    color: #94a3b8;
+    font-size: 14px;
+    font-weight: normal;
+  }
+
+  /* Drop Zones Workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 44px 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+  @media (max-width: 760px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+    .workspace-arrow {
+      transform: rotate(90deg);
+      padding: 2px 0;
+    }
+  }
+  .drop-zone {
+    background: #ffffff;
+    border: 3px dashed #94a3b8;
+    border-radius: 14px;
+    min-height: 250px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .drop-zone.left-zone {
+    border-color: #60a5fa;
+    background: #f8fbff;
+  }
+  .drop-zone.right-zone {
+    border-color: #34d399;
+    background: #f6fdf9;
+  }
+  .drop-zone.drag-over {
+    background: #eff6ff;
+    border-style: solid;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+  }
+  .drop-zone.right-zone.drag-over {
+    background: #ecfdf5;
+    border-color: #059669;
+    box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.2);
+  }
+  .zone-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .zone-badge {
+    font-size: 14px;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .left-zone .zone-badge {
+    background: var(--primary-light);
+    color: var(--primary);
+  }
+  .right-zone .zone-badge {
+    background: var(--secondary-light);
+    color: var(--secondary);
+  }
+  .zone-hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .zone-items {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-content: flex-start;
+    justify-content: center;
+    min-height: 195px;
+    padding: 6px;
+  }
+  .empty-guide {
+    width: 100%;
+    height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: 15px;
+    font-weight: bold;
+    pointer-events: none;
+    text-align: center;
+  }
+  .workspace-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 900;
+    color: #475569;
+  }
+
+  /* Placed Molecule Card */
+  .placed-molecule {
+    background: #ffffff;
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 6px 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.08);
+    cursor: grab;
+    transition: transform 0.1s;
+  }
+  .placed-molecule:active { cursor: grabbing; transform: scale(1.03); }
+  .remove-btn {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--danger);
+    color: #fff;
+    border: 2px solid #fff;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    z-index: 5;
+  }
+  .remove-btn:hover { background: #dc2626; transform: scale(1.1); }
+  .mol-label {
+    font-size: 13px;
+    font-weight: 800;
+    margin-top: 2px;
+    color: #334155;
+  }
+
+  /* Atom Counter Bar */
+  .atom-counter-panel {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .atom-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    flex: 1;
+  }
+  .atom-row {
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .atom-row.matched {
+    background: #ecfdf5;
+    border-color: #10b981;
+  }
+  .atom-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 13px;
+    border: 2px solid rgba(0,0,0,0.2);
+  }
+  .atom-counts {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .dots {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .status-pill {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #e2e8f0;
+    color: #475569;
+  }
+  .atom-row.matched .status-pill {
+    background: #10b981;
+    color: #fff;
+  }
+  .check-btn {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 24px;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+    transition: 0.15s;
+  }
+  .check-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(37, 99, 235, 0.4); }
+  .check-btn:active { transform: translateY(1px); }
+
+  /* Palette */
+  .palette-section {
+    background: #e2e8f0;
+    border-radius: 14px;
+    padding: 10px 14px;
+    border: 2px solid #cbd5e1;
+  }
+  .palette-header {
+    font-size: 13px;
+    font-weight: 800;
+    color: #334155;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .palette-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+  }
+  .palette-card {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 12px;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: grab;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .palette-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary);
+  }
+  .palette-card:active { cursor: grabbing; }
+  .palette-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #1e293b;
+    margin-top: 2px;
+  }
+  .palette-formula {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: bold;
+  }
+
+  /* Atom SVG clickable check */
+  .atom-group {
+    cursor: pointer;
+  }
+  .atom-check-mark {
+    display: none;
+  }
+  .atom-group.checked .atom-check-mark {
+    display: block;
+  }
+
+  /* Feedback Modal / Banner */
+  .feedback-box {
+    display: none;
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 16px;
+    font-weight: bold;
+    line-height: 1.5;
+    animation: fadeIn 0.2s ease;
+  }
+  .feedback-box.success {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: #dcfce7;
+    border: 2px solid #16a34a;
+    color: #14532d;
+  }
+  .feedback-box.error {
+    display: block;
+    background: #fef2f2;
+    border: 2px solid #ef4444;
+    color: #7f1d1d;
+  }
+  .next-stage-btn {
+    background: #16a34a;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .next-stage-btn:hover { background: #15803d; }
+
+  /* Tap-to-add popup for touch devices */
+  .tap-popover {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .tap-popover.open { display: flex; }
+  .tap-dialog {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    width: 300px;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+  }
+  .tap-dialog h3 { margin: 0 0 14px; font-size: 18px; }
+  .tap-choices {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .tap-choices button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    color: #fff;
+  }
+  .tap-left { background: var(--primary); }
+  .tap-right { background: var(--secondary); }
+  .tap-cancel {
+    background: #e2e8f0;
+    color: #334155;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-weight: bold;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Celebration Overlay Animation */
+  .celebration-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 16px;
+    animation: fadeIn 0.2s ease;
+  }
+  .celebration-overlay.show {
+    display: flex;
+  }
+  .celebration-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+    border: 4px solid #22c55e;
+    border-radius: 22px;
+    padding: 26px 28px;
+    max-width: 560px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3), 0 0 0 8px rgba(34, 197, 94, 0.2);
+    position: relative;
+    overflow: hidden;
+    animation: popBounce 0.55s cubic-bezier(0.22, 1.25, 0.36, 1);
+  }
+  .celebration-banner {
+    font-size: 38px;
+    font-weight: 900;
+    color: #15803d;
+    text-shadow: 0 3px 0 #bbf7d0;
+    margin-bottom: 8px;
+    display: inline-block;
+    animation: sparklePulse 1.1s ease-in-out infinite;
+  }
+  .celebration-eq {
+    font-size: 24px;
+    font-weight: 800;
+    color: #0f172a;
+    background: #dcfce7;
+    border-radius: 12px;
+    padding: 8px 14px;
+    margin: 10px 0 14px;
+    display: inline-block;
+  }
+  .celebration-desc {
+    font-size: 17px;
+    font-weight: bold;
+    color: #1e293b;
+    line-height: 1.65;
+    background: #ffffff;
+    border: 2px solid #bbf7d0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    text-align: left;
+  }
+  .celebration-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .celebration-close-btn {
+    background: #e2e8f0;
+    color: #334155;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .celebration-close-btn:hover { background: #cbd5e1; }
+  .sparkle-particle {
+    position: absolute;
+    font-size: 22px;
+    pointer-events: none;
+    animation: floatStar 1.4s ease-out forwards;
+  }
+
+  @keyframes popBounce {
+    0% { opacity: 0; transform: scale(0.55) translateY(20px); }
+    65% { opacity: 1; transform: scale(1.05) translateY(-4px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes sparklePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+  @keyframes floatStar {
+    0% { opacity: 0; transform: translate(0, 0) scale(0.4) rotate(0deg); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(180deg); }
+  }
+
+  /* All-15 Complete Celebration Styles */
+  .celebration-card.complete-mode {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #ecfdf5 100%);
+    border-color: #f59e0b;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.35), 0 0 0 10px rgba(245, 158, 11, 0.28);
+  }
+  .complete-banner {
+    font-size: 36px;
+    font-weight: 900;
+    color: #b45309;
+    text-shadow: 0 3px 0 #fde68a;
+    margin-bottom: 6px;
+    display: inline-block;
+    animation: sparklePulse 0.9s ease-in-out infinite;
+  }
+  .complete-submsg {
+    font-size: 20px;
+    font-weight: 900;
+    color: #92400e;
+    background: #fef3c7;
+    border: 2px solid #f59e0b;
+    border-radius: 12px;
+    padding: 8px 14px;
+    margin: 4px 0 10px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="stage-nav">
+    <div class="stage-buttons" id="stageButtons"></div>
+    <div class="header-actions">
+      <button class="btn-small" onclick="resetCurrentStage()">🗑 リセット</button>
+    </div>
+  </div>
+  <div class="question-title-bar">
+    <h1 class="question-title" id="questionTitle">Q1 水の電気分解</h1>
+  </div>
+</header>
+
+<main>
+  <!-- Word equation without label -->
+  <div class="word-equation-banner">
+    <div class="word-side" id="wordLeft">水</div>
+    <div class="word-arrow">→</div>
+    <div class="word-side" id="wordRight">水素 ＋ 酸素</div>
+  </div>
+
+  <!-- Live Chemical Equation -->
+  <div class="formula-preview-bar">
+    <div class="formula-side" id="formulaLeft"><span class="formula-placeholder">反応前の分子を置こう</span></div>
+    <div>→</div>
+    <div class="formula-side right" id="formulaRight"><span class="formula-placeholder">反応後の分子を置こう</span></div>
+  </div>
+
+  <!-- Feedback Banner -->
+  <div class="feedback-box" id="feedbackBox"></div>
+
+  <!-- Drop Zones -->
+  <div class="workspace">
+    <div class="drop-zone left-zone" id="leftZone"
+         ondragover="handleDragOver(event, 'left')"
+         ondragleave="handleDragLeave(event, 'left')"
+         ondrop="handleDrop(event, 'left')">
+      <div class="zone-header">
+        <span class="zone-badge">反応前（左辺）</span>
+        <span class="zone-hint">ここにドロップ</span>
+      </div>
+      <div class="zone-items" id="leftItems"></div>
+    </div>
+
+    <div class="workspace-arrow">➡</div>
+
+    <div class="drop-zone right-zone" id="rightZone"
+         ondragover="handleDragOver(event, 'right')"
+         ondragleave="handleDragLeave(event, 'right')"
+         ondrop="handleDrop(event, 'right')">
+      <div class="zone-header">
+        <span class="zone-badge">反応後（右辺）</span>
+        <span class="zone-hint">ここにドロップ</span>
+      </div>
+      <div class="zone-items" id="rightItems"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Molecule Palette -->
+  <div class="palette-section">
+    <div class="palette-header">
+      <span>▼ 分子カード（ドラッグ＆ドロップ、またはタップして追加／配置した原子球をタップで数え印）</span>
+    </div>
+    <div class="palette-cards" id="paletteCards"></div>
+  </div>
+
+  <!-- Atom Counter & Check Button -->
+  <div class="atom-counter-panel">
+    <div class="atom-list" id="atomList"></div>
+    <button class="check-btn" onclick="checkAnswer()">✨ 答え合わせ</button>
+  </div>
+</main>
+
+<!-- Tap-to-add Dialog -->
+<div class="tap-popover" id="tapPopover" onclick="closeTapPopover(event)">
+  <div class="tap-dialog" onclick="event.stopPropagation()">
+    <h3 id="tapTitle">どこに追加しますか？</h3>
+    <div class="tap-choices">
+      <button class="tap-left" onclick="confirmTapAdd('left')">反応前（左）へ</button>
+      <button class="tap-right" onclick="confirmTapAdd('right')">反応後（右）へ</button>
+    </div>
+    <button class="tap-cancel" onclick="closeTapPopover()">キャンセル</button>
+  </div>
+</div>
+
+<!-- Celebration Modal -->
+<div class="celebration-overlay" id="celebrationOverlay" onclick="closeCelebration()">
+  <div class="celebration-card" id="celebrationCard" onclick="event.stopPropagation()">
+    <div class="celebration-banner" id="celebrationBanner">✨正解✨</div>
+    <div id="completeBannerArea"></div>
+    <div><div class="celebration-eq" id="celebrationEq"></div></div>
+    <div class="celebration-desc" id="celebrationDesc"></div>
+    <div class="celebration-actions" id="celebrationActions"></div>
+  </div>
+</div>
+
+<script>
+// Atom styles
+const ATOMS = {
+  H:  { symbol: 'H',  color: '#ffffff', text: '#1e293b', r: 14 },
+  O:  { symbol: 'O',  color: '#ef4444', text: '#ffffff', r: 17 },
+  C:  { symbol: 'C',  color: '#334155', text: '#ffffff', r: 17 },
+  Cu: { symbol: 'Cu', color: '#d97706', text: '#ffffff', r: 19 },
+  Cl: { symbol: 'Cl', color: '#22c55e', text: '#ffffff', r: 17 },
+  Ag: { symbol: 'Ag', color: '#cbd5e1', text: '#0f172a', r: 19 },
+  Fe: { symbol: 'Fe', color: '#64748b', text: '#ffffff', r: 19 },
+  S:  { symbol: 'S',  color: '#eab308', text: '#1e293b', r: 18 },
+  Mg: { symbol: 'Mg', color: '#94a3b8', text: '#0f172a', r: 19 },
+  Na: { symbol: 'Na', color: '#a855f7', text: '#ffffff', r: 18 }
+};
+
+// Molecule Definitions
+const MOLECULES = {
+  H2O: {
+    id: 'H2O', name: '水', html: 'H<sub>2</sub>O',
+    counts: { H: 2, O: 1 },
+    w: 96, h: 66,
+    bonds: [[48, 30, 24, 48], [48, 30, 72, 48]],
+    atoms: [
+      { el: 'O', x: 48, y: 30 },
+      { el: 'H', x: 24, y: 48 },
+      { el: 'H', x: 72, y: 48 }
+    ]
+  },
+  H2: {
+    id: 'H2', name: '水素', html: 'H<sub>2</sub>',
+    counts: { H: 2 },
+    w: 76, h: 54,
+    bonds: [[26, 27, 50, 27]],
+    atoms: [
+      { el: 'H', x: 26, y: 27 },
+      { el: 'H', x: 50, y: 27 }
+    ]
+  },
+  O2: {
+    id: 'O2', name: '酸素', html: 'O<sub>2</sub>',
+    counts: { O: 2 },
+    w: 84, h: 56,
+    bonds: [[27, 28, 57, 28]],
+    atoms: [
+      { el: 'O', x: 27, y: 28 },
+      { el: 'O', x: 57, y: 28 }
+    ]
+  },
+  H2O2: {
+    id: 'H2O2', name: '過酸化水素', html: 'H<sub>2</sub>O<sub>2</sub>',
+    counts: { H: 2, O: 2 },
+    w: 112, h: 64,
+    bonds: [[18, 42, 42, 26], [42, 26, 70, 26], [70, 26, 94, 42]],
+    atoms: [
+      { el: 'H', x: 18, y: 42 },
+      { el: 'O', x: 42, y: 26 },
+      { el: 'O', x: 70, y: 26 },
+      { el: 'H', x: 94, y: 42 }
+    ]
+  },
+  HO: {
+    id: 'HO', name: '水酸化物', html: 'OH',
+    counts: { H: 1, O: 1 },
+    w: 80, h: 56,
+    bonds: [[28, 28, 55, 28]],
+    atoms: [
+      { el: 'O', x: 28, y: 28 },
+      { el: 'H', x: 55, y: 28 }
+    ]
+  },
+  CuCl2: {
+    id: 'CuCl2', name: '塩化銅', html: 'CuCl<sub>2</sub>',
+    counts: { Cu: 1, Cl: 2 },
+    w: 116, h: 60,
+    bonds: [[24, 30, 58, 30], [58, 30, 92, 30]],
+    atoms: [
+      { el: 'Cl', x: 24, y: 30 },
+      { el: 'Cu', x: 58, y: 30 },
+      { el: 'Cl', x: 92, y: 30 }
+    ]
+  },
+  Cu: {
+    id: 'Cu', name: '銅', html: 'Cu',
+    counts: { Cu: 1 },
+    w: 64, h: 56,
+    bonds: [],
+    atoms: [{ el: 'Cu', x: 32, y: 28 }]
+  },
+  Cl2: {
+    id: 'Cl2', name: '塩素', html: 'Cl<sub>2</sub>',
+    counts: { Cl: 2 },
+    w: 84, h: 56,
+    bonds: [[27, 28, 57, 28]],
+    atoms: [
+      { el: 'Cl', x: 27, y: 28 },
+      { el: 'Cl', x: 57, y: 28 }
+    ]
+  },
+  CuCl: {
+    id: 'CuCl', name: '塩化銅(I)', html: 'CuCl',
+    counts: { Cu: 1, Cl: 1 },
+    w: 86, h: 56,
+    bonds: [[28, 28, 58, 28]],
+    atoms: [
+      { el: 'Cu', x: 28, y: 28 },
+      { el: 'Cl', x: 58, y: 28 }
+    ]
+  },
+  Ag2O: {
+    id: 'Ag2O', name: '酸化銀', html: 'Ag<sub>2</sub>O',
+    counts: { Ag: 2, O: 1 },
+    w: 126, h: 60,
+    bonds: [[25, 30, 63, 30], [63, 30, 101, 30]],
+    atoms: [
+      { el: 'Ag', x: 25, y: 30 },
+      { el: 'O',  x: 63, y: 30 },
+      { el: 'Ag', x: 101, y: 30 }
+    ]
+  },
+  Ag: {
+    id: 'Ag', name: '銀', html: 'Ag',
+    counts: { Ag: 1 },
+    w: 64, h: 56,
+    bonds: [],
+    atoms: [{ el: 'Ag', x: 32, y: 28 }]
+  },
+  AgO: {
+    id: 'AgO', name: '酸化銀(II)', html: 'AgO',
+    counts: { Ag: 1, O: 1 },
+    w: 86, h: 56,
+    bonds: [[28, 28, 58, 28]],
+    atoms: [
+      { el: 'Ag', x: 28, y: 28 },
+      { el: 'O',  x: 58, y: 28 }
+    ]
+  },
+  Fe: {
+    id: 'Fe', name: '鉄', html: 'Fe',
+    counts: { Fe: 1 },
+    w: 64, h: 56,
+    bonds: [],
+    atoms: [{ el: 'Fe', x: 32, y: 28 }]
+  },
+  S: {
+    id: 'S', name: '硫黄', html: 'S',
+    counts: { S: 1 },
+    w: 64, h: 56,
+    bonds: [],
+    atoms: [{ el: 'S', x: 32, y: 28 }]
+  },
+  FeS: {
+    id: 'FeS', name: '硫化鉄', html: 'FeS',
+    counts: { Fe: 1, S: 1 },
+    w: 88, h: 56,
+    bonds: [[28, 28, 60, 28]],
+    atoms: [
+      { el: 'Fe', x: 28, y: 28 },
+      { el: 'S',  x: 60, y: 28 }
+    ]
+  },
+  FeS2: {
+    id: 'FeS2', name: '二硫化鉄', html: 'FeS<sub>2</sub>',
+    counts: { Fe: 1, S: 2 },
+    w: 118, h: 60,
+    bonds: [[24, 30, 59, 30], [59, 30, 94, 30]],
+    atoms: [
+      { el: 'S',  x: 24, y: 30 },
+      { el: 'Fe', x: 59, y: 30 },
+      { el: 'S',  x: 94, y: 30 }
+    ]
+  },
+  CuO: {
+    id: 'CuO', name: '酸化銅', html: 'CuO',
+    counts: { Cu: 1, O: 1 },
+    w: 88, h: 56,
+    bonds: [[28, 28, 60, 28]],
+    atoms: [
+      { el: 'Cu', x: 28, y: 28 },
+      { el: 'O',  x: 60, y: 28 }
+    ]
+  },
+  CuS: {
+    id: 'CuS', name: '硫化銅', html: 'CuS',
+    counts: { Cu: 1, S: 1 },
+    w: 88, h: 56,
+    bonds: [[28, 28, 60, 28]],
+    atoms: [
+      { el: 'Cu', x: 28, y: 28 },
+      { el: 'S',  x: 60, y: 28 }
+    ]
+  },
+  Cu2S: {
+    id: 'Cu2S', name: '硫化銅(I)', html: 'Cu<sub>2</sub>S',
+    counts: { Cu: 2, S: 1 },
+    w: 122, h: 60,
+    bonds: [[25, 30, 61, 30], [61, 30, 97, 30]],
+    atoms: [
+      { el: 'Cu', x: 25, y: 30 },
+      { el: 'S',  x: 61, y: 30 },
+      { el: 'Cu', x: 97, y: 30 }
+    ]
+  },
+  Cu2O: {
+    id: 'Cu2O', name: '酸化銅(I)', html: 'Cu<sub>2</sub>O',
+    counts: { Cu: 2, O: 1 },
+    w: 122, h: 60,
+    bonds: [[25, 30, 61, 30], [61, 30, 97, 30]],
+    atoms: [
+      { el: 'Cu', x: 25, y: 30 },
+      { el: 'O',  x: 61, y: 30 },
+      { el: 'Cu', x: 97, y: 30 }
+    ]
+  },
+  Mg: {
+    id: 'Mg', name: 'マグネシウム', html: 'Mg',
+    counts: { Mg: 1 },
+    w: 64, h: 56,
+    bonds: [],
+    atoms: [{ el: 'Mg', x: 32, y: 28 }]
+  },
+  MgO: {
+    id: 'MgO', name: '酸化マグネシウム', html: 'MgO',
+    counts: { Mg: 1, O: 1 },
+    w: 88, h: 56,
+    bonds: [[28, 28, 60, 28]],
+    atoms: [
+      { el: 'Mg', x: 28, y: 28 },
+      { el: 'O',  x: 60, y: 28 }
+    ]
+  },
+  MgO2: {
+    id: 'MgO2', name: '過酸化マグネシウム', html: 'MgO<sub>2</sub>',
+    counts: { Mg: 1, O: 2 },
+    w: 118, h: 60,
+    bonds: [[24, 30, 59, 30], [59, 30, 94, 30]],
+    atoms: [
+      { el: 'O',  x: 24, y: 30 },
+      { el: 'Mg', x: 59, y: 30 },
+      { el: 'O',  x: 94, y: 30 }
+    ]
+  },
+  C: {
+    id: 'C', name: '炭素', html: 'C',
+    counts: { C: 1 },
+    w: 62, h: 56,
+    bonds: [],
+    atoms: [{ el: 'C', x: 31, y: 28 }]
+  },
+  CO2: {
+    id: 'CO2', name: '二酸化炭素', html: 'CO<sub>2</sub>',
+    counts: { C: 1, O: 2 },
+    w: 116, h: 58,
+    bonds: [[24, 29, 58, 29], [58, 29, 92, 29]],
+    atoms: [
+      { el: 'O', x: 24, y: 29 },
+      { el: 'C', x: 58, y: 29 },
+      { el: 'O', x: 92, y: 29 }
+    ]
+  },
+  CO: {
+    id: 'CO', name: '一酸化炭素', html: 'CO',
+    counts: { C: 1, O: 1 },
+    w: 84, h: 56,
+    bonds: [[27, 28, 57, 28]],
+    atoms: [
+      { el: 'C', x: 27, y: 28 },
+      { el: 'O', x: 57, y: 28 }
+    ]
+  },
+  NaHCO3: {
+    id: 'NaHCO3', name: '炭酸水素ナトリウム', html: 'NaHCO<sub>3</sub>',
+    counts: { Na: 1, H: 1, C: 1, O: 3 },
+    w: 168, h: 118,
+    bonds: [
+      [88, 58, 88, 24],
+      [88, 58, 54, 84],
+      [88, 58, 122, 84],
+      [54, 84, 24, 62],
+      [122, 84, 150, 62]
+    ],
+    atoms: [
+      { el: 'C',  x: 88,  y: 58 },
+      { el: 'O',  x: 88,  y: 24 },
+      { el: 'O',  x: 54,  y: 84 },
+      { el: 'O',  x: 122, y: 84 },
+      { el: 'Na', x: 24,  y: 62 },
+      { el: 'H',  x: 150, y: 62 }
+    ]
+  },
+  Na2CO3: {
+    id: 'Na2CO3', name: '炭酸ナトリウム', html: 'Na<sub>2</sub>CO<sub>3</sub>',
+    counts: { Na: 2, C: 1, O: 3 },
+    w: 172, h: 118,
+    bonds: [
+      [86, 58, 86, 24],
+      [86, 58, 52, 84],
+      [86, 58, 120, 84],
+      [52, 84, 22, 62],
+      [120, 84, 150, 62]
+    ],
+    atoms: [
+      { el: 'C',  x: 86,  y: 58 },
+      { el: 'O',  x: 86,  y: 24 },
+      { el: 'O',  x: 52,  y: 84 },
+      { el: 'O',  x: 120, y: 84 },
+      { el: 'Na', x: 22,  y: 62 },
+      { el: 'Na', x: 150, y: 62 }
+    ]
+  },
+  NaOH: {
+    id: 'NaOH', name: '水酸化ナトリウム', html: 'NaOH',
+    counts: { Na: 1, O: 1, H: 1 },
+    w: 116, h: 60,
+    bonds: [[26, 30, 62, 30], [62, 30, 92, 30]],
+    atoms: [
+      { el: 'Na', x: 26, y: 30 },
+      { el: 'O',  x: 62, y: 30 },
+      { el: 'H',  x: 92, y: 30 }
+    ]
+  }
+};
+
+// All 15 Stages
+const STAGES = [
+  {
+    id: 1,
+    title: 'Q1 水の電気分解',
+    wordLeft: '水',
+    wordRight: '水素 ＋ 酸素',
+    reactants: { H2O: 2 },
+    products: { H2: 2, O2: 1 },
+    palette: ['H2O', 'H2', 'O2', 'H2O2', 'HO'],
+    elements: ['H', 'O'],
+    explanation: '水を電気分解すると、陰極に水素、陽極に酸素が２：１の割合で発生するよ！'
+  },
+  {
+    id: 2,
+    title: 'Q2 塩化銅水溶液の電気分解',
+    wordLeft: '塩化銅',
+    wordRight: '銅 ＋ 塩素',
+    reactants: { CuCl2: 1 },
+    products: { Cu: 1, Cl2: 1 },
+    palette: ['CuCl2', 'Cu', 'Cl2', 'CuCl'],
+    elements: ['Cu', 'Cl'],
+    explanation: '塩化銅水溶液を電気分解すると、陰極に赤褐色の銅が付着し、陽極から刺激臭のある塩素が発生するよ！'
+  },
+  {
+    id: 3,
+    title: 'Q3 酸化銀の熱分解',
+    wordLeft: '酸化銀',
+    wordRight: '銀 ＋ 酸素',
+    reactants: { Ag2O: 2 },
+    products: { Ag: 4, O2: 1 },
+    palette: ['Ag2O', 'Ag', 'O2', 'AgO'],
+    elements: ['Ag', 'O'],
+    explanation: '黒色の酸化銀を加熱すると、酸素がわかれて白い銀が残り、こすると金属光沢が出るよ！'
+  },
+  {
+    id: 4,
+    title: 'Q4 鉄と硫黄の化合',
+    wordLeft: '鉄 ＋ 硫黄',
+    wordRight: '硫化鉄',
+    reactants: { Fe: 1, S: 1 },
+    products: { FeS: 1 },
+    palette: ['Fe', 'S', 'FeS', 'FeS2'],
+    elements: ['Fe', 'S'],
+    explanation: '鉄と硫黄の混合物を加熱すると激しく反応して、磁石につかない黒色の硫化鉄ができるよ！'
+  },
+  {
+    id: 5,
+    title: 'Q5 銅の酸化',
+    wordLeft: '銅 ＋ 酸素',
+    wordRight: '酸化銅',
+    reactants: { Cu: 2, O2: 1 },
+    products: { CuO: 2 },
+    palette: ['Cu', 'O2', 'CuO', 'Cu2O'],
+    elements: ['Cu', 'O'],
+    explanation: '赤褐色の銅を空気中で加熱すると、空気中の酸素と結びついて黒色の酸化銅になるよ！'
+  },
+  {
+    id: 6,
+    title: 'Q6 マグネシウムの酸化',
+    wordLeft: 'マグネシウム ＋ 酸素',
+    wordRight: '酸化マグネシウム',
+    reactants: { Mg: 2, O2: 1 },
+    products: { MgO: 2 },
+    palette: ['Mg', 'O2', 'MgO', 'MgO2'],
+    elements: ['Mg', 'O'],
+    explanation: 'マグネシウムは強い光と熱を出して激しく燃え、空気中の酸素と結びついて白色の酸化マグネシウムになるよ！'
+  },
+  {
+    id: 7,
+    title: 'Q7 炭素の燃焼',
+    wordLeft: '炭素 ＋ 酸素',
+    wordRight: '二酸化炭素',
+    reactants: { C: 1, O2: 1 },
+    products: { CO2: 1 },
+    palette: ['C', 'O2', 'CO2', 'CO'],
+    elements: ['C', 'O'],
+    explanation: '炭素が空気中の酸素と結びついて燃えると、石灰水を白くにごらせる二酸化炭素ができるよ！'
+  },
+  {
+    id: 8,
+    title: 'Q8 水素の燃焼',
+    wordLeft: '水素 ＋ 酸素',
+    wordRight: '水',
+    reactants: { H2: 2, O2: 1 },
+    products: { H2O: 2 },
+    palette: ['H2', 'O2', 'H2O', 'H2O2'],
+    elements: ['H', 'O'],
+    explanation: '水素が空気中の酸素と２：１の割合で結びついて燃えると、水ができるよ！'
+  },
+  {
+    id: 9,
+    title: 'Q9 炭酸水素ナトリウムの熱分解',
+    wordLeft: '炭酸水素ナトリウム',
+    wordRight: '炭酸ナトリウム ＋ 水 ＋ 二酸化炭素',
+    reactants: { NaHCO3: 2 },
+    products: { Na2CO3: 1, H2O: 1, CO2: 1 },
+    palette: ['NaHCO3', 'Na2CO3', 'H2O', 'CO2', 'NaOH'],
+    elements: ['Na', 'H', 'C', 'O'],
+    explanation: '炭酸水素ナトリウムを加熱すると、炭酸ナトリウム（固体）・水（液体）・二酸化炭素（気体）の３つの物質に分解されるよ！'
+  },
+  {
+    id: 10,
+    title: 'Q10 鉄と硫黄の化合',
+    wordLeft: '鉄 ＋ 硫黄',
+    wordRight: '硫化鉄',
+    reactants: { Fe: 1, S: 1 },
+    products: { FeS: 1 },
+    palette: ['Fe', 'S', 'FeS', 'FeS2'],
+    elements: ['Fe', 'S'],
+    explanation: '鉄と硫黄の混合物を加熱すると激しく反応して、磁石につかない黒色の硫化鉄ができるよ！'
+  },
+  {
+    id: 11,
+    title: 'Q11 炭素と酸素の化合',
+    wordLeft: '炭素 ＋ 酸素',
+    wordRight: '二酸化炭素',
+    reactants: { C: 1, O2: 1 },
+    products: { CO2: 1 },
+    palette: ['C', 'O2', 'CO2', 'CO'],
+    elements: ['C', 'O'],
+    explanation: '炭素が空気中の酸素と結びついて燃えると、石灰水を白くにごらせる二酸化炭素ができるよ！'
+  },
+  {
+    id: 12,
+    title: 'Q12 銅と酸素の化合',
+    wordLeft: '銅 ＋ 酸素',
+    wordRight: '酸化銅',
+    reactants: { Cu: 2, O2: 1 },
+    products: { CuO: 2 },
+    palette: ['Cu', 'O2', 'CuO', 'Cu2O'],
+    elements: ['Cu', 'O'],
+    explanation: '赤褐色の銅を空気中で加熱すると、空気中の酸素と結びついて黒色の酸化銅になるよ！'
+  },
+  {
+    id: 13,
+    title: 'Q13 銅と硫黄の化合',
+    wordLeft: '銅 ＋ 硫黄',
+    wordRight: '硫化銅',
+    reactants: { Cu: 1, S: 1 },
+    products: { CuS: 1 },
+    palette: ['Cu', 'S', 'CuS', 'Cu2S'],
+    elements: ['Cu', 'S'],
+    explanation: '銅と硫黄を加熱して化合させると、黒色の硫化銅ができるよ！'
+  },
+  {
+    id: 14,
+    title: 'Q14 銅と塩素の化合',
+    wordLeft: '銅 ＋ 塩素',
+    wordRight: '塩化銅',
+    reactants: { Cu: 1, Cl2: 1 },
+    products: { CuCl2: 1 },
+    palette: ['Cu', 'Cl2', 'CuCl2', 'CuCl'],
+    elements: ['Cu', 'Cl'],
+    explanation: '銅と塩素が化合すると、水に溶けると青色になる塩化銅ができるよ！'
+  },
+  {
+    id: 15,
+    title: 'Q15 酸化銅の還元',
+    wordLeft: '酸化銅 ＋ 炭素（活性炭）',
+    wordRight: '銅 ＋ 二酸化炭素',
+    reactants: { CuO: 2, C: 1 },
+    products: { Cu: 2, CO2: 1 },
+    palette: ['CuO', 'C', 'Cu', 'CO2', 'CO'],
+    elements: ['Cu', 'O', 'C'],
+    explanation: '黒色の酸化銅と炭素（活性炭）を混ぜて加熱すると、炭素が酸化銅から酸素をうばって（還元）、赤褐色の銅と二酸化炭素ができるよ！'
+  }
+];
+
+let currentStageIdx = 0;
+let clearedStages = new Set();
+let leftList = [];   // [{ uid, molId }]
+let rightList = [];  // [{ uid, molId }]
+let uidCounter = 1;
+let dragPayload = null;
+let pendingTapMolId = null;
+
+function init() {
+  loadStage(0);
+}
+
+function loadStage(idx) {
+  currentStageIdx = idx;
+  leftList = [];
+  rightList = [];
+  hideFeedback();
+
+  const stage = STAGES[idx];
+  document.getElementById('questionTitle').textContent = stage.title;
+  document.getElementById('wordLeft').textContent = stage.wordLeft;
+  document.getElementById('wordRight').textContent = stage.wordRight;
+
+  renderStageButtons();
+  renderPalette(stage);
+  renderAll();
+}
+
+function resetCurrentStage() {
+  leftList = [];
+  rightList = [];
+  hideFeedback();
+  renderAll();
+}
+
+function renderStageButtons() {
+  const container = document.getElementById('stageButtons');
+  container.innerHTML = '';
+  STAGES.forEach((st, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'stage-btn' + (i === currentStageIdx ? ' active' : '') + (clearedStages.has(st.id) ? ' cleared' : '');
+    btn.textContent = 'Q' + st.id;
+    btn.title = st.title;
+    btn.onclick = () => loadStage(i);
+    container.appendChild(btn);
+  });
+}
+
+function createMoleculeSVG(molId, interactiveAtoms = false) {
+  const mol = MOLECULES[molId];
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', mol.w);
+  svg.setAttribute('height', mol.h);
+  svg.setAttribute('viewBox', `0 0 ${mol.w} ${mol.h}`);
+
+  // Draw bonds
+  mol.bonds.forEach(([x1, y1, x2, y2]) => {
+    const line = document.createElementNS(svgNS, 'line');
+    line.setAttribute('x1', x1);
+    line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2);
+    line.setAttribute('y2', y2);
+    line.setAttribute('stroke', '#64748b');
+    line.setAttribute('stroke-width', '5');
+    line.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(line);
+  });
+
+  // Draw atoms
+  mol.atoms.forEach(a => {
+    const style = ATOMS[a.el];
+    const g = document.createElementNS(svgNS, 'g');
+    if (interactiveAtoms) {
+      g.setAttribute('class', 'atom-group');
+      g.onclick = (e) => {
+        e.stopPropagation();
+        g.classList.toggle('checked');
+      };
+    }
+
+    const circle = document.createElementNS(svgNS, 'circle');
+    circle.setAttribute('cx', a.x);
+    circle.setAttribute('cy', a.y);
+    circle.setAttribute('r', style.r);
+    circle.setAttribute('fill', style.color);
+    circle.setAttribute('stroke', '#1e293b');
+    circle.setAttribute('stroke-width', '2');
+    g.appendChild(circle);
+
+    const text = document.createElementNS(svgNS, 'text');
+    text.setAttribute('x', a.x);
+    text.setAttribute('y', a.y + 4.5);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('fill', style.text);
+    text.setAttribute('font-size', style.symbol.length > 1 ? '11' : '13');
+    text.setAttribute('font-weight', '800');
+    text.textContent = style.symbol;
+    g.appendChild(text);
+
+    if (interactiveAtoms) {
+      const checkG = document.createElementNS(svgNS, 'g');
+      checkG.setAttribute('class', 'atom-check-mark');
+      const badge = document.createElementNS(svgNS, 'circle');
+      badge.setAttribute('cx', a.x + style.r * 0.65);
+      badge.setAttribute('cy', a.y - style.r * 0.65);
+      badge.setAttribute('r', '7');
+      badge.setAttribute('fill', '#10b981');
+      badge.setAttribute('stroke', '#ffffff');
+      badge.setAttribute('stroke-width', '1.5');
+      checkG.appendChild(badge);
+
+      const tick = document.createElementNS(svgNS, 'text');
+      tick.setAttribute('x', a.x + style.r * 0.65);
+      tick.setAttribute('y', a.y - style.r * 0.65 + 3.5);
+      tick.setAttribute('text-anchor', 'middle');
+      tick.setAttribute('fill', '#ffffff');
+      tick.setAttribute('font-size', '10');
+      tick.setAttribute('font-weight', 'bold');
+      tick.textContent = '✓';
+      checkG.appendChild(tick);
+
+      g.appendChild(checkG);
+    }
+
+    svg.appendChild(g);
+  });
+
+  return svg;
+}
+
+function renderPalette(stage) {
+  const container = document.getElementById('paletteCards');
+  container.innerHTML = '';
+
+  stage.palette.forEach(molId => {
+    const mol = MOLECULES[molId];
+    const card = document.createElement('div');
+    card.className = 'palette-card';
+    card.draggable = true;
+
+    card.ondragstart = (e) => {
+      dragPayload = { source: 'palette', molId };
+      e.dataTransfer.setData('text/plain', molId);
+    };
+
+    card.onclick = () => {
+      openTapPopover(molId);
+    };
+
+    card.appendChild(createMoleculeSVG(molId, false));
+
+    const formDiv = document.createElement('div');
+    formDiv.className = 'palette-formula';
+    formDiv.innerHTML = mol.html;
+    card.appendChild(formDiv);
+
+    container.appendChild(card);
+  });
+}
+
+function renderAll() {
+  renderZone('left', leftList);
+  renderZone('right', rightList);
+  renderFormulaPreview();
+  renderAtomCounts();
+}
+
+function renderZone(side, list) {
+  const container = document.getElementById(side === 'left' ? 'leftItems' : 'rightItems');
+  container.innerHTML = '';
+
+  if (list.length === 0) {
+    const guide = document.createElement('div');
+    guide.className = 'empty-guide';
+    guide.innerHTML = `<div>下の分子カードをここにドロップ</div><div style="font-size:12px; font-weight:normal; margin-top:4px;">（またはカードをタップして追加）</div>`;
+    container.appendChild(guide);
+    return;
+  }
+
+  list.forEach(item => {
+    const mol = MOLECULES[item.molId];
+    const card = document.createElement('div');
+    card.className = 'placed-molecule';
+    card.draggable = true;
+
+    card.ondragstart = (e) => {
+      dragPayload = { source: side, molId: item.molId, uid: item.uid };
+      e.dataTransfer.setData('text/plain', item.molId);
+    };
+
+    const rm = document.createElement('button');
+    rm.className = 'remove-btn';
+    rm.textContent = '×';
+    rm.title = '取り除く';
+    rm.onclick = (e) => {
+      e.stopPropagation();
+      removeMolecule(side, item.uid);
+    };
+    card.appendChild(rm);
+
+    card.appendChild(createMoleculeSVG(item.molId, true));
+
+    const lbl = document.createElement('div');
+    lbl.className = 'mol-label';
+    lbl.innerHTML = `${mol.name} (${mol.html})`;
+    card.appendChild(lbl);
+
+    container.appendChild(card);
+  });
+}
+
+// Drag & Drop Handlers
+function handleDragOver(e, side) {
+  e.preventDefault();
+  document.getElementById(side === 'left' ? 'leftZone' : 'rightZone').classList.add('drag-over');
+}
+
+function handleDragLeave(e, side) {
+  document.getElementById(side === 'left' ? 'leftZone' : 'rightZone').classList.remove('drag-over');
+}
+
+function handleDrop(e, targetSide) {
+  e.preventDefault();
+  document.getElementById('leftZone').classList.remove('drag-over');
+  document.getElementById('rightZone').classList.remove('drag-over');
+  hideFeedback();
+
+  if (!dragPayload) return;
+
+  if (dragPayload.source === 'palette') {
+    addMolecule(targetSide, dragPayload.molId);
+  } else if (dragPayload.source !== targetSide) {
+    removeMolecule(dragPayload.source, dragPayload.uid, false);
+    addMolecule(targetSide, dragPayload.molId);
+  }
+  dragPayload = null;
+}
+
+// 同じ分子はドロップした順番に関わらず必ず横並びに配置
+function addMolecule(side, molId) {
+  const entry = { uid: uidCounter++, molId };
+  const targetList = side === 'left' ? leftList : rightList;
+  let lastIdx = -1;
+  for (let i = targetList.length - 1; i >= 0; i--) {
+    if (targetList[i].molId === molId) {
+      lastIdx = i;
+      break;
+    }
+  }
+  if (lastIdx !== -1) {
+    targetList.splice(lastIdx + 1, 0, entry);
+  } else {
+    targetList.push(entry);
+  }
+  hideFeedback();
+  renderAll();
+}
+
+function removeMolecule(side, uid, rerender = true) {
+  if (side === 'left') {
+    leftList = leftList.filter(x => x.uid !== uid);
+  } else {
+    rightList = rightList.filter(x => x.uid !== uid);
+  }
+  hideFeedback();
+  if (rerender) renderAll();
+}
+
+// Tap Popover Handlers
+function openTapPopover(molId) {
+  pendingTapMolId = molId;
+  const mol = MOLECULES[molId];
+  document.getElementById('tapTitle').innerHTML = `「${mol.name} (${mol.html})」をどこに置く？`;
+  document.getElementById('tapPopover').classList.add('open');
+}
+
+function closeTapPopover() {
+  pendingTapMolId = null;
+  document.getElementById('tapPopover').classList.remove('open');
+}
+
+function confirmTapAdd(side) {
+  if (pendingTapMolId) {
+    addMolecule(side, pendingTapMolId);
+  }
+  closeTapPopover();
+}
+
+// Formula Preview
+function buildEquationHtml(list) {
+  if (list.length === 0) return null;
+  const counts = {};
+  const order = [];
+  list.forEach(item => {
+    if (!counts[item.molId]) {
+      counts[item.molId] = 0;
+      order.push(item.molId);
+    }
+    counts[item.molId]++;
+  });
+  return order.map(molId => {
+    const n = counts[molId];
+    const coeff = n > 1 ? `<span style="color:#d97706;">${n}</span>` : '';
+    return coeff + MOLECULES[molId].html;
+  }).join(' ＋ ');
+}
+
+function renderFormulaPreview() {
+  const leftHtml = buildEquationHtml(leftList);
+  const rightHtml = buildEquationHtml(rightList);
+  document.getElementById('formulaLeft').innerHTML = leftHtml || '<span class="formula-placeholder">反応前の分子を置こう</span>';
+  document.getElementById('formulaRight').innerHTML = rightHtml || '<span class="formula-placeholder">反応後の分子を置こう</span>';
+}
+
+// Atom Counts
+function getAtomTotals(list) {
+  const totals = {};
+  list.forEach(item => {
+    const c = MOLECULES[item.molId].counts;
+    for (const [el, num] of Object.entries(c)) {
+      totals[el] = (totals[el] || 0) + num;
+    }
+  });
+  return totals;
+}
+
+function renderAtomCounts() {
+  const stage = STAGES[currentStageIdx];
+  const leftTotals = getAtomTotals(leftList);
+  const rightTotals = getAtomTotals(rightList);
+  const allElements = new Set([...stage.elements, ...Object.keys(leftTotals), ...Object.keys(rightTotals)]);
+
+  const container = document.getElementById('atomList');
+  container.innerHTML = '';
+
+  allElements.forEach(el => {
+    const lCount = leftTotals[el] || 0;
+    const rCount = rightTotals[el] || 0;
+    const matched = (lCount === rCount && lCount > 0);
+    const style = ATOMS[el];
+
+    const row = document.createElement('div');
+    row.className = 'atom-row' + (matched ? ' matched' : '');
+
+    const badge = document.createElement('div');
+    badge.className = 'atom-badge';
+    badge.style.background = style.color;
+    badge.style.color = style.text;
+    badge.textContent = el;
+    row.appendChild(badge);
+
+    const countsDiv = document.createElement('div');
+    countsDiv.className = 'atom-counts';
+    countsDiv.innerHTML = `
+      <span>左: <strong>${lCount}</strong> ${renderDots(lCount, '#2563eb')}</span>
+      <span style="color:#94a3b8;">|</span>
+      <span>右: <strong>${rCount}</strong> ${renderDots(rCount, '#059669')}</span>
+    `;
+    row.appendChild(countsDiv);
+
+    const status = document.createElement('span');
+    status.className = 'status-pill';
+    status.textContent = matched ? 'OK!' : (lCount === 0 && rCount === 0 ? '未配置' : '不一致');
+    row.appendChild(status);
+
+    container.appendChild(row);
+  });
+}
+
+function renderDots(count, color) {
+  const maxShow = Math.min(count, 8);
+  let html = '<span class="dots">';
+  for (let i = 0; i < maxShow; i++) {
+    html += `<span class="dot" style="background:${color};"></span>`;
+  }
+  if (count > 8) html += '…';
+  html += '</span>';
+  return html;
+}
+
+// Answer Checking
+function checkAnswer() {
+  const stage = STAGES[currentStageIdx];
+  if (leftList.length === 0 || rightList.length === 0) {
+    showFeedback('error', '反応前（左）と反応後（右）の両方に分子を置いてから答え合わせをしよう！');
+    return;
+  }
+
+  const lMols = {};
+  leftList.forEach(x => lMols[x.molId] = (lMols[x.molId] || 0) + 1);
+  const rMols = {};
+  rightList.forEach(x => rMols[x.molId] = (rMols[x.molId] || 0) + 1);
+
+  const allowedLeft = Object.keys(stage.reactants);
+  const allowedRight = Object.keys(stage.products);
+
+  for (const molId of Object.keys(lMols)) {
+    if (!allowedLeft.includes(molId)) {
+      showFeedback('error', `反応前（左）に「${MOLECULES[molId].name}」が入っているよ。物質名を確認して、正しい物質の分子を選び直そう！`);
+      return;
+    }
+  }
+  for (const molId of Object.keys(rMols)) {
+    if (!allowedRight.includes(molId)) {
+      showFeedback('error', `反応後（右）に「${MOLECULES[molId].name}」が入っているよ。物質名を確認して、正しい物質の分子を選び直そう！`);
+      return;
+    }
+  }
+
+  for (const req of allowedLeft) {
+    if (!lMols[req]) {
+      showFeedback('error', `反応前（左）に「${MOLECULES[req].name}」が足りないよ！`);
+      return;
+    }
+  }
+  for (const req of allowedRight) {
+    if (!rMols[req]) {
+      showFeedback('error', `反応後（右）に「${MOLECULES[req].name}」が足りないよ！`);
+      return;
+    }
+  }
+
+  const leftTotals = getAtomTotals(leftList);
+  const rightTotals = getAtomTotals(rightList);
+  const allElements = new Set([...Object.keys(leftTotals), ...Object.keys(rightTotals)]);
+
+  const diffs = [];
+  allElements.forEach(el => {
+    const l = leftTotals[el] || 0;
+    const r = rightTotals[el] || 0;
+    if (l !== r) {
+      diffs.push(`${el}原子（左: ${l}個、右: ${r}個）`);
+    }
+  });
+
+  if (diffs.length > 0) {
+    showFeedback('error', `あと少し！原子の数が左右で合っていないよ → ${diffs.join('、')}`);
+    return;
+  }
+
+  const isExact =
+    Object.keys(stage.reactants).every(k => lMols[k] === stage.reactants[k]) &&
+    Object.keys(stage.products).every(k => rMols[k] === stage.products[k]);
+
+  if (!isExact) {
+    showFeedback('error', '左右の原子の数はバッチリ合っているよ！でも係数が2倍などになっているので、最も簡単な整数比になるように分子を減らしてみよう。');
+    return;
+  }
+
+  // Success!
+  clearedStages.add(stage.id);
+  renderStageButtons();
+
+  const eqText = `${buildEquationHtml(leftList)} → ${buildEquationHtml(rightList)}`;
+  const hasNext = currentStageIdx < STAGES.length - 1;
+  const nextBtnHtml = hasNext
+    ? `<button class="next-stage-btn" onclick="loadStage(${currentStageIdx + 1})">次の問題へ（Q${stage.id + 1}）➡</button>`
+    : `<span style="font-size:16px;">🎉 全15問コンプリートおめでとう！</span>`;
+
+  showFeedback('success', `<div>✅ 大正解！ 化学反応式：<span style="font-size:20px; margin-left:6px;">${eqText}</span></div>${nextBtnHtml}`);
+  showCelebration(eqText, stage.explanation, hasNext, stage.id);
+}
+
+function showCelebration(eqHtml, explanation, hasNext, stageId) {
+  const overlay = document.getElementById('celebrationOverlay');
+  const card = document.getElementById('celebrationCard');
+  const banner = document.getElementById('celebrationBanner');
+  const completeArea = document.getElementById('completeBannerArea');
+  const isAllComplete = (clearedStages.size === STAGES.length);
+
+  document.getElementById('celebrationEq').innerHTML = eqHtml;
+  document.getElementById('celebrationDesc').textContent = `✨正解✨ ${explanation}`;
+
+  if (isAllComplete) {
+    card.classList.add('complete-mode');
+    banner.style.fontSize = '26px';
+    banner.textContent = '✨正解✨';
+    completeArea.innerHTML = `
+      <div class="complete-banner">✨コンプリート✨</div>
+      <div class="complete-submsg">これであなたも化学反応式マスターだね！</div>
+    `;
+  } else {
+    card.classList.remove('complete-mode');
+    banner.style.fontSize = '38px';
+    banner.textContent = '✨正解✨';
+    completeArea.innerHTML = '';
+  }
+
+  const actions = document.getElementById('celebrationActions');
+  if (isAllComplete) {
+    actions.innerHTML = hasNext
+      ? `<button class="next-stage-btn" onclick="closeCelebration(); loadStage(${currentStageIdx + 1})">次の問題へ（Q${stageId + 1}）➡</button><button class="celebration-close-btn" onclick="closeCelebration()">とじる</button>`
+      : `<button class="next-stage-btn" onclick="closeCelebration()">🏆 とじる</button>`;
+  } else {
+    actions.innerHTML = hasNext
+      ? `<button class="next-stage-btn" onclick="closeCelebration(); loadStage(${currentStageIdx + 1})">次の問題へ（Q${stageId + 1}）➡</button><button class="celebration-close-btn" onclick="closeCelebration()">とじる</button>`
+      : `<button class="next-stage-btn" onclick="closeCelebration()">🎉 全15問クリア！とじる</button>`;
+  }
+
+  card.querySelectorAll('.sparkle-particle').forEach(p => p.remove());
+  const icons = isAllComplete
+    ? ['✨', '🏆', '👑', '🎉', '🌟', '⭐', '💫', '🎊']
+    : ['✨', '🌟', '🎉', '⭐', '💫'];
+  const count = isAllComplete ? 28 : 16;
+  for (let i = 0; i < count; i++) {
+    const span = document.createElement('span');
+    span.className = 'sparkle-particle';
+    span.textContent = icons[i % icons.length];
+    const angle = (Math.PI * 2 * i) / count;
+    const dist = (isAllComplete ? 140 : 120) + (i % 4) * 45;
+    span.style.left = '50%';
+    span.style.top = '45%';
+    span.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+    span.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+    span.style.animationDelay = `${(i % 5) * 0.05}s`;
+    card.appendChild(span);
+  }
+
+  overlay.classList.add('show');
+}
+
+function closeCelebration() {
+  document.getElementById('celebrationOverlay').classList.remove('show');
+}
+
+function showFeedback(type, html) {
+  const box = document.getElementById('feedbackBox');
+  box.className = 'feedback-box ' + type;
+  box.innerHTML = html;
+}
+
+function hideFeedback() {
+  const box = document.getElementById('feedbackBox');
+  box.className = 'feedback-box';
+  box.innerHTML = '';
+  closeCelebration();
+}
+
+init();
+</script>
+</body>
+</html>
